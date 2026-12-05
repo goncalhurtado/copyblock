@@ -43,6 +43,12 @@ In the desktop app, where `/plugin` does not run: click **+** next to the prompt
 
 `/copyblock` is an alias for `/cb`.
 
+### Example: things Claude can't paste for you
+
+Env vars for a hosting dashboard, a read-only query for the production console, and a message for the team: three kinds of card from one reply. `/cb 3` copies the message, `/cb 1` the env vars.
+
+![copyblock with env vars, SQL and a Slack message](assets/demo-env-sql.gif)
+
 ## Block format
 
 The plugin adds a short section to Claude's system prompt describing the format, so you don't have to ask for it. A card is a fenced block whose info string is `cb` or `cb-<kind>`:

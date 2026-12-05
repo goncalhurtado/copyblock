@@ -1,0 +1,13 @@
+{
+  "name": "copyblock",
+  "description": "Numbered copy cards for Claude Code: copy exactly the part of a reply you need with /cb N.",
+  "owner": {
+    "name": "goncalhurtado"
+  },
+  "plugins": [
+    {
+      "name": "copyblock",
+      "source": "./"
+    }
+  ]
+}

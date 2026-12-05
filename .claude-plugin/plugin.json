@@ -1,0 +1,20 @@
+{
+  "name": "copyblock",
+  "version": "0.1.0",
+  "description": "Numbered, titled cards for the parts of a reply you need to paste; copy one with /cb N.",
+  "author": { "name": "goncalhurtado", "url": "https://github.com/goncalhurtado" },
+  "homepage": "https://github.com/goncalhurtado/copyblock",
+  "repository": "https://github.com/goncalhurtado/copyblock",
+  "license": "MIT",
+  "keywords": ["clipboard", "copy", "code-block", "terminal", "productivity"],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "Language of the cards and command output: auto, es or en.",
+      "default": "auto",
+      "options": ["auto", "es", "en"]
+    }
+  }
+}

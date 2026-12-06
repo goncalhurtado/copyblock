@@ -45,19 +45,28 @@ const TEXT = {
 // What the model reads: how to mark what the person will paste somewhere else.
 const INSTRUCTIONS = `# Copyable blocks (copyblock plugin)
 
-When your reply contains something the user will paste somewhere else (a shell command, a message to send to someone, env variables, a SQL query, a config snippet), put each such item in its own fenced block whose info string is \`cb\` or \`cb-<kind>\` (cb-bash, cb-env, cb-sql, cb-msg, cb-json...). The first line inside the block may be \`title: <short title>\`, saying what it is and where it goes (for example \`title: web-app · production · deploy\`). That line is shown as the card's title and is never copied.
+The user can copy any block you mark here with /cb N, exactly, without selecting text in the terminal. Mark a block when:
+- the user asks for something to copy and paste (a message, a query, a link, a text, a snippet), or
+- your reply contains something the user will paste somewhere else: a message to send to someone (Slack, email, a PR or ticket comment), a SQL query for a database console, a link for a ticket or a document, env variables for a dashboard, a config snippet, a command they will run in another terminal.
+
+Put each such item in its own fenced block whose info string is \`cb\` or \`cb-<kind>\` (cb-sql, cb-msg, cb-env, cb-json, cb-bash...; plain \`cb\` for a link or any other text). The first line inside the block may be \`title: <short title>\`, saying what it is and where it goes (for example \`title: orders · production console · read-only\`). That line is shown as the card's title and is never copied.
 
 Rules:
-- One item per block. Two commands for two different places are two blocks.
+- One item per block. Two messages for two different people are two blocks.
 - Inside the block, only what gets pasted: no comments, explanations, prompts ($) or placeholders the user would have to delete.
 - Write the title in the language you are replying in.
 - The plugin numbers the blocks and the user copies one with /cb N. Do not number them yourself or tell the user which number a block gets.
 - Use normal fenced blocks (with a real language) for code you are only showing, not handing over.
 
 Example:
-\`\`\`cb-bash
-title: web-app · production · deploy
-cd ~/code/web-app && git push origin production
+\`\`\`cb-msg
+title: Reply to the team · #deploys
+The fix is live. Orders stuck since 14:00 are processing again; I'll keep an eye on it for the next hour.
+\`\`\`
+
+\`\`\`cb-sql
+title: orders · production console · read-only
+SELECT id, status, created_at FROM orders WHERE status = 'stuck' ORDER BY created_at DESC LIMIT 50;
 \`\`\``
 
 const isCopyLang = (language: string) => /^cb(-|$)/.test(language)

@@ -28,8 +28,10 @@ Answer `y` to add the marketplace, then pick a scope (user scope is first; press
 From a shell:
 
 ```
-claude plugin install copyblock --marketplace goncalhurtado/copyblock
+claude plugin install copyblock --marketplace goncalhurtado/copyblock --config language=auto
 ```
+
+`--config language=auto` sets the plugin's only option (see [Configuration](#configuration)). Without it the install still works, but ends with `1 userConfig option not yet set`: nothing is missing, the cards then follow your language.
 
 In the desktop app, where `/plugin` does not run: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `goncalhurtado/copyblock`, then **Add plugin**.
 

@@ -1,6 +1,6 @@
 # copyblock
 
-**Numbered copy cards for Claude Code.** Claude marks the parts of a reply you will paste somewhere else (a command, a message for a teammate, an `.env` snippet) and copyblock draws each one as a titled card. `/cb 1` puts exactly that text on your clipboard: no borders, no indentation, no title.
+**Numbered copy cards for Claude Code.** Claude marks the parts of a reply you will paste somewhere else (a SQL query for the production console, a message for a teammate, a link for a ticket) and copyblock draws each one as a titled card. `/cb 1` puts exactly that text on your clipboard: no borders, no indentation, no title.
 
 ![copyblock demo](assets/demo.gif)
 
@@ -8,11 +8,13 @@
 
 Selecting text in a terminal UI is lossy. You pick up the indentation the transcript adds, long lines break where the terminal wrapped them, and anything around the block comes along too. Claude Code's built-in `/copy` copies a whole reply, or lets you pick a code block from a menu that shows only each block's first line.
 
+It matters most for what Claude can't paste for you: a query you run in a database console, a message you send in Slack or by email, a link that goes into a ticket or a PR description, env vars for a hosting dashboard.
+
 copyblock makes the copyable parts explicit and addressable:
 
 - Each card has a number, a title and a kind label, and keeps syntax highlighting.
 - `/cb N` copies one card's body and nothing else.
-- A copied card turns green and says `✓ copied` (`✓ copied ×2` from the second copy), so you can see what you already pasted.
+- A copied card is marked as copied, so you can see what you already pasted (see [Copied cards](#copied-cards)).
 - Numbers are stable for the whole session, so `/cb 3` still means the same card after later replies.
 
 ## Install
@@ -52,14 +54,34 @@ Env vars for a hosting dashboard, a read-only query for the production console, 
 
 ![copyblock with env vars, SQL and a Slack message](assets/demo-env-sql.gif)
 
+### Copied cards
+
+After `/cb N` copies a card, the card itself changes, so you can tell at a glance what you already took:
+
+- The number badge turns from cyan to green.
+- The footer changes from `/cb 2 to copy` to `✓ copied`, and counts from the second copy on: `✓ copied ×2`, `✓ copied ×3`.
+- `/cb 2 3` marks both cards.
+
+The mark appears only when the copy succeeded; a failed copy leaves the card as it was. It follows the plugin's language: `✓ copiado`, `✓ copiado ×2` in Spanish.
+
 ## Block format
 
 The plugin adds a short section to Claude's system prompt describing the format, so you don't have to ask for it. A card is a fenced block whose info string is `cb` or `cb-<kind>`:
 
 ````markdown
-```cb-bash
-title: web-app · production · deploy
-cd ~/code/web-app && git push origin production
+```cb-sql
+title: orders · production console · read-only
+SELECT id, status, created_at FROM orders WHERE status = 'stuck' ORDER BY created_at DESC LIMIT 50;
+```
+
+```cb-msg
+title: Reply to the team · #deploys
+The fix is live. Orders stuck since 14:00 are processing again; I'll keep an eye on it for the next hour.
+```
+
+```cb
+title: Link for the ticket
+https://github.com/acme/shop/pull/482
 ```
 ````
 
@@ -88,9 +110,9 @@ copyblock is a Claude Code mod: a single TypeScript hooks module ([`hooks/regist
 | `prompt.compose` | Appends the block-format instructions to the system prompt (session scope, after the cache boundary). |
 | `turn.complete` | Parses the turn's final answer for `cb` fences and assigns session-wide numbers, stored in `$.state` (`copyblock.blocks`). Identical bodies keep their first number. |
 | `ui.render` on `CodeBlock` | Draws `cb` fences as cards: a bordered box with a number badge, title, hatch and kind, wrapping the engine's own code block (`next()` with the title line removed and the language remapped), so highlighting is preserved. |
-| `command.run` for `cb` and `copyblock` | Resolves the numbers and calls `$.ui.copy`, which writes to the clipboard through the system clipboard tool or OSC 52 and reports whether the copy succeeded. |
+| `command.run` for `cb` and `copyblock` | Resolves the numbers and calls `$.ui.copy`, which writes to the clipboard through the system clipboard tool or OSC 52 and reports whether the copy succeeded. On success it counts the copy on each block, which marks its card as copied. |
 
-Render hooks never write state (the engine forbids writes while drawing); numbering happens in `turn.complete`, and the cards redraw when the state they read changes.
+Render hooks never write state (the engine forbids writes while drawing); numbering happens in `turn.complete`, the copy count in `/cb`, and the cards redraw when the state they read changes.
 
 ## Limitations
 
@@ -109,7 +131,7 @@ claude plugin test .
 claude --plugin-dir .
 ```
 
-Tests live in [`hooks/copyblock.test.tsx`](hooks/copyblock.test.tsx): they run a reply with two cards and one regular block through the module, then check numbering, every `/cb` form, and the card's drawing.
+Tests live in [`hooks/copyblock.test.tsx`](hooks/copyblock.test.tsx): they run a reply with two cards and one regular block through the module, then check numbering, every `/cb` form, the card's drawing, and the copied mark in English and Spanish.
 
 ## Roadmap
 

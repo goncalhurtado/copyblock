@@ -6,7 +6,7 @@ import type { Block } from '../types'
 // Every copyable block of the session, numbered in order. Change the shape tag
 // when Block's fields change: it declines what an earlier version stored.
 const blocks = atom({ plugin: 'copyblock', key: 'blocks' } as const, [], {
-  shape: 'blocks-1',
+  shape: 'blocks-2',
 })
 
 type Lang = 'es' | 'en'
@@ -20,6 +20,7 @@ const TEXT = {
     missing: (ns: string) => `No existe el bloque ${ns}.`,
     usage: 'Uso: /cb N  ·  /cb 2 3  ·  /cb (el último)  ·  /cb list',
     hint: (n: string) => `/cb ${n} para copiar`,
+    copiedMark: (times: number) => (times > 1 ? `✓ copiado ×${times}` : '✓ copiado'),
     pending: 'se numera al terminar la respuesta',
     listHead: 'Bloques de esta sesión:',
     untitled: '(sin título)',
@@ -33,6 +34,7 @@ const TEXT = {
     missing: (ns: string) => `There is no block ${ns}.`,
     usage: 'Usage: /cb N  ·  /cb 2 3  ·  /cb (the last one)  ·  /cb list',
     hint: (n: string) => `/cb ${n} to copy`,
+    copiedMark: (times: number) => (times > 1 ? `✓ copied ×${times}` : '✓ copied'),
     pending: 'numbered when the reply ends',
     listHead: 'Blocks in this session:',
     untitled: '(untitled)',
@@ -72,8 +74,8 @@ function splitBody(source: string): { title: string; text: string } {
 }
 
 // Every top-level ```cb fence of a finished reply, in order.
-function parseAnswer(answer: string): Omit<Block, 'n'>[] {
-  const found: Omit<Block, 'n'>[] = []
+function parseAnswer(answer: string): Omit<Block, 'n' | 'copies'>[] {
+  const found: Omit<Block, 'n' | 'copies'>[] = []
   const fence = /^```(cb(?:-[\w.+#-]*)?)[^\n]*\n([\s\S]*?)^```[ \t]*$/gm
   for (const m of answer.matchAll(fence)) {
     const kind = (m[1] ?? 'cb').slice(3)
@@ -133,6 +135,15 @@ async function copy($: EngineInterface, args: string) {
   const done = await $.ui.copy({ text })
   const ns = wanted.map(n => `#${n}`).join(' + ')
 
+  // Mark the copied cards: each one that reads the list draws again.
+  if (done.isCopied) {
+    await update($, blocks, current =>
+      (current ?? []).map(b =>
+        wanted.includes(b.n) ? { ...b, copies: (b.copies ?? 0) + 1 } : b,
+      ),
+    )
+  }
+
   return done.isCopied
     ? { text: t.copied(ns, text.split('\n').length) }
     : { text: t.notCopied(done.reason) }
@@ -186,7 +197,7 @@ export const register: Register = (on, options) => {
           for (const block of fresh) {
             if (!out.some(one => one.text === block.text)) {
               const n = (out.at(-1)?.n ?? 0) + 1
-              out.push({ n, ...block })
+              out.push({ n, ...block, copies: 0 })
             }
           }
 
@@ -218,6 +229,8 @@ export const register: Register = (on, options) => {
     const block = list.find(b => b.text === text)
     const n = block ? String(block.n) : '·'
     const label = kind || 'copy'
+    const copies = block?.copies ?? 0
+    const color = copies > 0 ? 'green' : 'cyan'
 
     const columns = e.viewport?.columns ?? 80
     const used = n.length + 2 + title.length + label.length + 12
@@ -232,7 +245,7 @@ export const register: Register = (on, options) => {
     return (
       <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
         <Box gap={1}>
-          <Text backgroundColor="cyan" color="black" bold>
+          <Text backgroundColor={color} color="black" bold>
             {` ${n} `}
           </Text>
           {title !== '' && <Text bold>{title}</Text>}
@@ -246,7 +259,11 @@ export const register: Register = (on, options) => {
           <Text color="cyan" dimColor>
             ╱╱╱
           </Text>
-          <Text dimColor>{block ? t.hint(n) : t.pending}</Text>
+          {copies > 0 ? (
+            <Text color="green">{t.copiedMark(copies)}</Text>
+          ) : (
+            <Text dimColor>{block ? t.hint(n) : t.pending}</Text>
+          )}
         </Box>
       </Box>
     )

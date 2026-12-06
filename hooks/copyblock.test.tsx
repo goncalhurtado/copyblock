@@ -34,9 +34,9 @@ const run = ($: Runs, command: string, args: string) =>
   })
 
 // Stands in for the engine beneath the plugin; records what reaches the clipboard.
-function engine(on: On, copies: string[]) {
+function engine(on: On, copies: string[], locale = 'en_US.UTF-8') {
   on('settings.read', () => ({ value: {} }))
-  on('env.get', () => ({ value: 'en_US.UTF-8' }))
+  on('env.get', () => ({ value: locale }))
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('turn.complete', () => ({ text: '' }))
@@ -113,5 +113,64 @@ test('a cb fence draws as a numbered card with its title', async ($, on) => {
   expect((await ui.find({ type: 'Text', text: /^ 1 $/ }))?.text).toBe(' 1 ')
   expect((await ui.find({ type: 'Text', text: /^code:/ }))?.text).toBe(`code:${COMMAND}`)
   expect((await ui.find({ type: 'Text', text: /\/cb 1/ }))?.text).toBe('/cb 1 to copy')
+  await ui.unmount()
+})
+
+// Mounts card 1 of FINISHED, drawn over a stand-in for the engine's code block.
+async function mountCard($: Parameters<Parameters<typeof test>[1]>[0]) {
+  return $.ui.mount({
+    plugin: 'copyblock',
+    surface: 'terminal',
+    viewport: { columns: 100, rows: 40 },
+    component: 'CodeBlock',
+    requestId: 'b1',
+    props: {
+      language: 'cb-bash',
+      source: `title: web-app · production · deploy\n${COMMAND}\n`,
+      isClosed: true,
+    },
+  })
+}
+
+test('/cb N marks the card as copied, with a count from the second copy', async ($, on) => {
+  const copies: string[] = []
+  engine(on, copies)
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>code</Text>
+  })
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete(FINISHED)
+  const ui = await mountCard($)
+
+  expect(await ui.find({ type: 'Text', text: /copied/ })).toBe(undefined)
+
+  await run($, 'cb', '1')
+  expect((await ui.find({ type: 'Text', text: /copied/ }))?.text).toBe('✓ copied')
+  expect(await ui.find({ type: 'Text', text: /to copy/ })).toBe(undefined)
+
+  await run($, 'cb', '1 2')
+  expect((await ui.find({ type: 'Text', text: /copied/ }))?.text).toBe('✓ copied ×2')
+  await ui.unmount()
+})
+
+test('the copied mark follows the language: Spanish', async ($, on) => {
+  const copies: string[] = []
+  engine(on, copies, 'es_AR.UTF-8')
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>code</Text>
+  })
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.turn.complete(FINISHED)
+  const ui = await mountCard($)
+
+  expect((await ui.find({ type: 'Text', text: /\/cb 1/ }))?.text).toBe('/cb 1 para copiar')
+  await run($, 'cb', '1')
+  expect((await ui.find({ type: 'Text', text: /copiado/ }))?.text).toBe('✓ copiado')
+  await run($, 'cb', '1')
+  expect((await ui.find({ type: 'Text', text: /copiado/ }))?.text).toBe('✓ copiado ×2')
   await ui.unmount()
 })

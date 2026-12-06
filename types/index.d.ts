@@ -7,6 +7,8 @@ export type Block = {
   title: string
   /** Exactly what gets copied. */
   text: string
+  /** How many times /cb copied it; 0 until the first copy. */
+  copies: number
 }
 
 declare module 'claude-code' {

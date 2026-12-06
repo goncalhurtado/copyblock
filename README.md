@@ -12,6 +12,7 @@ copyblock makes the copyable parts explicit and addressable:
 
 - Each card has a number, a title and a kind label, and keeps syntax highlighting.
 - `/cb N` copies one card's body and nothing else.
+- A copied card turns green and says `✓ copied` (`✓ copied ×2` from the second copy), so you can see what you already pasted.
 - Numbers are stable for the whole session, so `/cb 3` still means the same card after later replies.
 
 ## Install

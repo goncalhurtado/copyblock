@@ -56,7 +56,15 @@ Env vars for a hosting dashboard, a read-only query for the production console, 
 
 ### Copied cards
 
-After `/cb N` copies a card, the card itself changes, so you can tell at a glance what you already took:
+After `/cb N` copies a card, the card itself changes, so you can tell at a glance what you already took.
+
+Before copying:
+
+![Two cards, a SQL query and a team message, waiting to be copied](assets/cards-before-copy.png)
+
+After `/cb 1` and `/cb 2`:
+
+![The same two cards marked as copied, with green number badges](assets/cards-copied.png)
 
 - The number badge turns from cyan to green.
 - The footer changes from `/cb 2 to copy` to `✓ copied`, and counts from the second copy on: `✓ copied ×2`, `✓ copied ×3`.

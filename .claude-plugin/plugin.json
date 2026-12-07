@@ -1,6 +1,6 @@
 {
   "name": "copyblock",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Numbered, titled cards for the parts of a reply you need to paste; copy one with /cb N.",
   "author": { "name": "goncalhurtado", "url": "https://github.com/goncalhurtado" },
   "homepage": "https://github.com/goncalhurtado/copyblock",

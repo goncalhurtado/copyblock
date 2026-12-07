@@ -12,7 +12,7 @@ It matters most for what Claude can't paste for you: a query you run in a databa
 
 copyblock makes the copyable parts explicit and addressable:
 
-- Each card has a number, a title and a kind label, and keeps syntax highlighting.
+- Each card has a number and a title, and keeps syntax highlighting.
 - `/cb N` copies one card's body and nothing else.
 - A copied card is marked as copied, so you can see what you already pasted (see [Copied cards](#copied-cards)).
 - Numbers are stable for the whole session, so `/cb 3` still means the same card after later replies.
@@ -85,7 +85,7 @@ https://github.com/acme/shop/pull/482
 ```
 ````
 
-- **`cb-<kind>`**: the kind is shown on the card and picks the syntax highlighting (`cb-bash`, `cb-sql`, `cb-json`...). `cb-env` is highlighted as shell; `cb-msg`, `cb-txt` and bare `cb` as plain text.
+- **`cb-<kind>`**: the kind picks the syntax highlighting (`cb-bash`, `cb-sql`, `cb-json`...). `cb-env` is highlighted as shell; `cb-msg`, `cb-txt` and bare `cb` as plain text.
 - **`title:`**: an optional first line. It becomes the card's title and is never copied.
 - **Body**: everything else, copied verbatim.
 
@@ -109,7 +109,7 @@ copyblock is a Claude Code mod: a single TypeScript hooks module ([`hooks/regist
 | --- | --- |
 | `prompt.compose` | Appends the block-format instructions to the system prompt (session scope, after the cache boundary). |
 | `turn.complete` | Parses the turn's final answer for `cb` fences and assigns session-wide numbers, stored in `$.state` (`copyblock.blocks`). Identical bodies keep their first number. |
-| `ui.render` on `CodeBlock` | Draws `cb` fences as cards: a bordered box with a number badge, title, hatch and kind, wrapping the engine's own code block (`next()` with the title line removed and the language remapped), so highlighting is preserved. |
+| `ui.render` on `CodeBlock` | Draws `cb` fences as cards: a bordered box with a number badge, title and `--- copyblock`, wrapping the engine's own code block (`next()` with the title line removed and the language remapped), so highlighting is preserved. |
 | `command.run` for `cb` and `copyblock` | Resolves the numbers and calls `$.ui.copy`, which writes to the clipboard through the system clipboard tool or OSC 52 and reports whether the copy succeeded. On success it counts the copy on each block, which marks its card as copied. |
 
 Render hooks never write state (the engine forbids writes while drawing); numbering happens in `turn.complete`, the copy count in `/cb`, and the cards redraw when the state they read changes.
@@ -135,7 +135,7 @@ Tests live in [`hooks/copyblock.test.tsx`](hooks/copyblock.test.tsx): they run a
 
 ## Roadmap
 
-- Theme options in `/config`: accent color, border style, hatch pattern.
+- Theme options in `/config`: accent color, border style.
 - Number cards from intermediate messages too.
 
 ## License

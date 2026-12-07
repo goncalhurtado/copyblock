@@ -225,7 +225,7 @@ export const register: Register = (on, options) => {
     copy($, e.args).catch(err => ({ text: TEXT[lang].notCopied(String(err)) })),
   )
 
-  // Draw each ```cb fence as a card: number, title, hatch, highlighted body.
+  // Draw each ```cb fence as a card: number, title, `--- copyblock`, highlighted body.
   on('ui.render', { component: 'CodeBlock' }, async ($, e, next) => {
     if (!isCopyLang(e.props.language) || !e.props.isClosed) {
       return next(e)
@@ -237,13 +237,8 @@ export const register: Register = (on, options) => {
     const list = (await read($, blocks)) ?? []
     const block = list.find(b => b.text === text)
     const n = block ? String(block.n) : '·'
-    const label = kind || 'copy'
     const copies = block?.copies ?? 0
     const color = copies > 0 ? 'green' : 'cyan'
-
-    const columns = e.viewport?.columns ?? 80
-    const used = n.length + 2 + title.length + label.length + 12
-    const hatch = '╱'.repeat(Math.max(3, Math.min(40, columns - used)))
 
     const { Box, Text } = $.ui.resolve(e)
     const body = await next({
@@ -259,21 +254,16 @@ export const register: Register = (on, options) => {
           </Text>
           {title !== '' && <Text bold>{title}</Text>}
           <Text color="cyan" dimColor>
-            {hatch}
+            ---
           </Text>
-          <Text dimColor>{label}</Text>
+          <Text dimColor>copyblock</Text>
         </Box>
         {body}
-        <Box gap={1}>
-          <Text color="cyan" dimColor>
-            ╱╱╱
-          </Text>
-          {copies > 0 ? (
-            <Text color="green">{t.copiedMark(copies)}</Text>
-          ) : (
-            <Text dimColor>{block ? t.hint(n) : t.pending}</Text>
-          )}
-        </Box>
+        {copies > 0 ? (
+          <Text color="green">{t.copiedMark(copies)}</Text>
+        ) : (
+          <Text dimColor>{block ? t.hint(n) : t.pending}</Text>
+        )}
       </Box>
     )
   })

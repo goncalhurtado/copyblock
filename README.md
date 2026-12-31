@@ -33,7 +33,7 @@ From a shell:
 claude plugin install copyblock --marketplace goncalhurtado/copyblock --config language=auto
 ```
 
-`--config language=auto` sets the plugin's only option (see [Configuration](#configuration)). Without it the install still works, but ends with `1 userConfig option not yet set`: nothing is missing, the cards then follow your language.
+`--config language=auto` sets the language of the cards (see [Configuration](#configuration)). Options you leave out show up as `not yet set` when the install ends: nothing is missing, their defaults apply.
 
 In the desktop app, where `/plugin` does not run: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `goncalhurtado/copyblock`, then **Add plugin**.
 
@@ -45,6 +45,8 @@ In the desktop app, where `/plugin` does not run: click **+** next to the prompt
 | `/cb 2 3` | Copy cards 2 and 3, joined by a blank line |
 | `/cb` | Copy the most recent card |
 | `/cb list` | List the session's cards (last 20) with their titles |
+| `/cb open 1` | Show the whole body of a collapsed card |
+| `/cb close 1` | Collapse it again |
 
 `/copyblock` is an alias for `/cb`.
 
@@ -53,6 +55,17 @@ In the desktop app, where `/plugin` does not run: click **+** next to the prompt
 Env vars for a hosting dashboard, a read-only query for the production console, and a message for the team: three kinds of card from one reply. `/cb 3` copies the message, `/cb 1` the env vars.
 
 ![copyblock with env vars, SQL and a Slack message](assets/demo-env-sql.gif)
+
+### Tall cards
+
+A card taller than 8 lines, counting the rows a long line wraps to, shows its first 8 and how many are left, so its number and copy command stay on screen:
+
+```
+… +22 lines · /cb open 3
+/cb 3 to copy
+```
+
+`/cb open 3` shows the rest and `/cb close 3` collapses it again. `/cb 3` copies the whole text either way. Change the limit with [`maxLines`](#configuration).
 
 ### Copied cards
 
@@ -94,20 +107,24 @@ https://github.com/acme/shop/pull/482
 ````
 
 - **`cb-<kind>`**: the kind picks the syntax highlighting (`cb-bash`, `cb-sql`, `cb-json`...). `cb-env` is highlighted as shell; `cb-msg`, `cb-txt` and bare `cb` as plain text.
-- **`title:`**: an optional first line. It becomes the card's title and is never copied.
+- **`title:`**: an optional first line. It becomes the card's title and is never copied. Without it the card is titled with its kind (`msg`, `sql`...).
 - **Body**: everything else, copied verbatim.
 
 Regular fenced blocks (` ```bash `, ` ```ts `...) are left alone: they are code being shown, not handed over.
 
 ## Configuration
 
-Run `/config` and find **copyblock → Language**:
+Run `/config` and find **copyblock**.
+
+**Language**:
 
 | Value | Behavior |
 | --- | --- |
 | `auto` (default) | Uses Claude Code's `language` setting if present, otherwise `$LANG` |
 | `en` | English |
 | `es` | Spanish |
+
+**Max lines** (`maxLines`, default `8`): how many lines a card shows before it collapses. `0` never collapses.
 
 ## How it works
 
@@ -116,16 +133,16 @@ copyblock is a Claude Code mod: a single TypeScript hooks module ([`hooks/regist
 | Hook | Role |
 | --- | --- |
 | `prompt.compose` | Appends the block-format instructions to the system prompt (session scope, after the cache boundary). |
-| `turn.complete` | Parses the turn's final answer for `cb` fences and assigns session-wide numbers, stored in `$.state` (`copyblock.blocks`). Identical bodies keep their first number. |
-| `ui.render` on `CodeBlock` | Draws `cb` fences as cards: a bordered box with a number badge, title and `--- copyblock`, wrapping the engine's own code block (`next()` with the title line removed and the language remapped), so highlighting is preserved. |
+| `turn.step` | Watches each message of the main loop as it streams, unchanged, and gives every `cb` fence a session-wide number as it closes, stored in `$.state` (`copyblock.blocks`). Identical bodies keep their first number. |
+| `turn.complete` | Does the same over the turn's final answer, in case another plugin rewrote it. |
+| `ui.render` on `CodeBlock` | Draws `cb` fences as cards: a bordered box with a number badge, title and `--- copyblock`, wrapping the engine's own code block (`next()` with the title line removed, a tall body cut and the language remapped), so highlighting is preserved. |
 | `command.run` for `cb` and `copyblock` | Resolves the numbers and calls `$.ui.copy`, which writes to the clipboard through the system clipboard tool or OSC 52 and reports whether the copy succeeded. On success it counts the copy on each block, which marks its card as copied. |
 
-Render hooks never write state (the engine forbids writes while drawing); numbering happens in `turn.complete`, the copy count in `/cb`, and the cards redraw when the state they read changes.
+Render hooks never write state (the engine forbids writes while drawing); numbering happens in `turn.step` and `turn.complete`, the copy count and the open or closed card in `/cb`, and the cards redraw when the state they read changes.
 
 ## Limitations
 
-- **Numbers appear when the reply finishes.** While Claude is still writing, a card reads "numbered when the reply ends".
-- **Only the turn's final message is scanned.** A `cb` fence in an intermediate message (before a tool call in the same turn) is drawn as a card but gets no number.
+- **Only the main conversation is numbered.** A card with no number (`·`), such as one from a subagent, points to `/cb list` and never collapses.
 - **Terminal only.** The `CodeBlock` render site exists on the terminal surface; other surfaces show a normal code block.
 - **Clipboard over SSH or tmux** depends on OSC 52 support in your terminal. When the copy fails, `/cb` reports the reason instead of failing silently.
 
@@ -139,12 +156,11 @@ claude plugin test .
 claude --plugin-dir .
 ```
 
-Tests live in [`hooks/copyblock.test.tsx`](hooks/copyblock.test.tsx): they run a reply with two cards and one regular block through the module, then check numbering, every `/cb` form, the card's drawing, and the copied mark in English and Spanish.
+Tests live in [`hooks/copyblock.test.tsx`](hooks/copyblock.test.tsx): they check numbering (also mid-turn and while streaming), every `/cb` form, the card's drawing, collapsing, and the copied mark in English and Spanish.
 
 ## Roadmap
 
 - Theme options in `/config`: accent color, border style.
-- Number cards from intermediate messages too.
 
 ## License
 

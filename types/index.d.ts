@@ -9,6 +9,8 @@ export type Block = {
   text: string
   /** How many times /cb copied it; 0 until the first copy. */
   copies: number
+  /** True once /cb open N showed the whole body of a tall card. */
+  isExpanded?: boolean
 }
 
 declare module 'claude-code' {
